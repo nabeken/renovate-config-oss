@@ -7,6 +7,13 @@
   "onboarding": true,
   "onboardingBranch": "github-renovate/configure",
   "platform": "github",
+  "hostRules": [
+    {
+      "matchHost": "api.github.com",
+      "concurrentRequestLimit": 2,
+      "maxRequestsPerSecond": 3
+    }
+  ],
   "repositories": [
     "nabeken/renovate-config-oss",
     "nabeken/go-check-smtp",
