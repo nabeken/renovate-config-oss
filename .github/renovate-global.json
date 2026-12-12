@@ -28,6 +28,7 @@
     "nabeken/psadm",
     "nabeken/koro",
     "nabeken/nagiosplugin",
+    "nabeken/vivid",
     "nabeken/go-github-apps"
   ]
 }
