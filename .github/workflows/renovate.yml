@@ -3,6 +3,23 @@ on:
   schedule:
     - cron: '0 1,3,6,9,13,22,23 * * *'
   workflow_dispatch:
+    inputs:
+      repoCache:
+        description: 'Reset or disable the cache?'
+        type: choice
+        default: enabled
+        options:
+          - enabled
+          - disabled
+          - reset
+
+env:
+  # Renovate's default cache dir. It holds both the repository cache
+  # (repository/) and the package cache for datasource lookups
+  # (renovate-cache-v1/), which saves GitHub API calls between runs.
+  cache_dir: /tmp/renovate/cache/renovate
+  # Change this to bust the cache.
+  cache_key: renovate-cache
 
 jobs:
   renovate:
@@ -15,6 +32,21 @@ jobs:
       - name: Setup node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
 
+      - name: Restore Renovate cache
+        id: cache-restore
+        if: github.event.inputs.repoCache != 'disabled' && github.event.inputs.repoCache != 'reset'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.cache_dir }}
+          key: ${{ env.cache_key }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ env.cache_key }}-
+
+      # Renovate runs as uid 12021 inside the container
+      - name: Fix restored cache ownership
+        if: steps.cache-restore.outputs.cache-matched-key != ''
+        run: sudo chown -R 12021:0 /tmp/renovate/
+
       - name: Renovate
         uses: renovatebot/github-action@0f8f1d776438c9c3eac685549bef128e74fc332d # v48.0.2
         with:
@@ -24,6 +56,14 @@ jobs:
         env:
           # let the custom image unset RENOVATE_TOKEN
           RENOVATE_TOKEN: _ACTION_DUMMY_
+          RENOVATE_REPOSITORY_CACHE: ${{ github.event.inputs.repoCache || 'enabled' }}
           GO_GITHUB_APPS_INST_ID: ${{ secrets.renovate_app_inst_id }}
           GO_GITHUB_APPS_APP_ID: ${{ secrets.renovate_app_id }}
           GITHUB_PRIV_KEY: ${{ secrets.renovate_app_priv_key }}
+
+      - name: Save Renovate cache
+        if: github.event.inputs.repoCache != 'disabled' && steps.cache-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.cache_dir }}
+          key: ${{ env.cache_key }}-${{ github.run_id }}-${{ github.run_attempt }}
