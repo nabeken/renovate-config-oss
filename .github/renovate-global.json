@@ -10,8 +10,8 @@
   "hostRules": [
     {
       "matchHost": "api.github.com",
-      "concurrentRequestLimit": 2,
-      "maxRequestsPerSecond": 3
+      "concurrentRequestLimit": 1,
+      "maxRequestsPerSecond": 1
     }
   ],
   "repositories": [
